@@ -1,7 +1,6 @@
 /* eslint-disable no-console, @typescript-eslint/no-explicit-any, @typescript-eslint/no-non-null-assertion */
 
 import { AdminConfig } from './admin.types';
-import { MusicPlayRecord } from './db.client';
 import { MangaReadRecord, MangaShelfItem } from './manga.types';
 import { BookReadRecord, BookShelfItem } from './book.types';
 import {
@@ -188,9 +187,6 @@ function getD1Adapter(): any {
   db.pragma('foreign_keys = ON'); // 与 D1 保持一致，启用外键约束
   db.pragma('busy_timeout = 5000'); // 避免启动阶段或并发写入时立即锁失败
 
-  console.log('Using SQLite database (non-Cloudflare mode)');
-  console.log('Database location:', dbPath);
-
   return new SQLiteAdapter(db);
 }
 
@@ -298,47 +294,6 @@ export class DbManager {
   ): Promise<boolean> {
     const favorite = await this.getFavorite(userName, source, id);
     return favorite !== null;
-  }
-
-  // 音乐播放记录相关方法
-  async saveMusicPlayRecord(
-    userName: string,
-    platform: string,
-    id: string,
-    record: MusicPlayRecord
-  ): Promise<void> {
-    const key = generateStorageKey(platform, id);
-    await this.storage.setMusicPlayRecord(userName, key, record);
-  }
-
-  async batchSaveMusicPlayRecords(
-    userName: string,
-    records: Array<{ platform: string; id: string; record: MusicPlayRecord }>
-  ): Promise<void> {
-    const batchRecords = records.map(({ platform, id, record }) => ({
-      key: generateStorageKey(platform, id),
-      record,
-    }));
-    await this.storage.batchSetMusicPlayRecords(userName, batchRecords);
-  }
-
-  async getAllMusicPlayRecords(userName: string): Promise<{
-    [key: string]: MusicPlayRecord;
-  }> {
-    return this.storage.getAllMusicPlayRecords(userName);
-  }
-
-  async deleteMusicPlayRecord(
-    userName: string,
-    platform: string,
-    id: string
-  ): Promise<void> {
-    const key = generateStorageKey(platform, id);
-    await this.storage.deleteMusicPlayRecord(userName, key);
-  }
-
-  async clearAllMusicPlayRecords(userName: string): Promise<void> {
-    await this.storage.clearAllMusicPlayRecords(userName);
   }
 
   // Music V2 历史记录相关
@@ -462,107 +417,6 @@ export class DbManager {
   ): Promise<boolean> {
     if (typeof (this.storage as any).hasMusicV2PlaylistItem === 'function') {
       return (this.storage as any).hasMusicV2PlaylistItem(playlistId, songId);
-    }
-    return false;
-  }
-
-  // 音乐歌单相关方法
-  async createMusicPlaylist(
-    userName: string,
-    playlist: {
-      id: string;
-      name: string;
-      description?: string;
-      cover?: string;
-    }
-  ): Promise<void> {
-    if (typeof (this.storage as any).createMusicPlaylist === 'function') {
-      await (this.storage as any).createMusicPlaylist(userName, playlist);
-    }
-  }
-
-  async getMusicPlaylist(playlistId: string): Promise<any | null> {
-    if (typeof (this.storage as any).getMusicPlaylist === 'function') {
-      return (this.storage as any).getMusicPlaylist(playlistId);
-    }
-    return null;
-  }
-
-  async getUserMusicPlaylists(userName: string): Promise<any[]> {
-    if (typeof (this.storage as any).getUserMusicPlaylists === 'function') {
-      return (this.storage as any).getUserMusicPlaylists(userName);
-    }
-    return [];
-  }
-
-  async updateMusicPlaylist(
-    playlistId: string,
-    updates: {
-      name?: string;
-      description?: string;
-      cover?: string;
-    }
-  ): Promise<void> {
-    if (typeof (this.storage as any).updateMusicPlaylist === 'function') {
-      await (this.storage as any).updateMusicPlaylist(playlistId, updates);
-    }
-  }
-
-  async deleteMusicPlaylist(playlistId: string): Promise<void> {
-    if (typeof (this.storage as any).deleteMusicPlaylist === 'function') {
-      await (this.storage as any).deleteMusicPlaylist(playlistId);
-    }
-  }
-
-  async addSongToPlaylist(
-    playlistId: string,
-    song: {
-      platform: string;
-      id: string;
-      name: string;
-      artist: string;
-      album?: string;
-      pic?: string;
-      duration: number;
-    }
-  ): Promise<void> {
-    if (typeof (this.storage as any).addSongToPlaylist === 'function') {
-      await (this.storage as any).addSongToPlaylist(playlistId, song);
-    }
-  }
-
-  async removeSongFromPlaylist(
-    playlistId: string,
-    platform: string,
-    songId: string
-  ): Promise<void> {
-    if (typeof (this.storage as any).removeSongFromPlaylist === 'function') {
-      await (this.storage as any).removeSongFromPlaylist(
-        playlistId,
-        platform,
-        songId
-      );
-    }
-  }
-
-  async getPlaylistSongs(playlistId: string): Promise<any[]> {
-    if (typeof (this.storage as any).getPlaylistSongs === 'function') {
-      return (this.storage as any).getPlaylistSongs(playlistId);
-    }
-    return [];
-  }
-
-  async isSongInPlaylist(
-    playlistId: string,
-    platform: string,
-    songId: string
-  ): Promise<boolean> {
-    if (typeof (this.storage as any).isSongInPlaylist === 'function') {
-      return (this.storage as any).isSongInPlaylist(
-        playlistId,
-        platform,
-        songId
-      );
     }
     return false;
   }
